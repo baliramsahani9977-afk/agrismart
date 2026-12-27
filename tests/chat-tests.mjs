@@ -271,18 +271,22 @@ test('Render startup honors PORT, binds 0.0.0.0, and serves the status endpoint'
   assert.deepEqual(await response.json(), { configured: false, model: 'gemini-3.8-flash' });
 });
 
-test('frontend API config uses same-origin locally and the configured HTTPS backend in production', async () => {
+test('frontend API config uses same-origin locally and the verified Render backend in production', async () => {
   const source = await readFile(new URL('../api-config.js', import.meta.url), 'utf8');
   const localWindow = { location: { hostname: '127.0.0.1' } };
   runInNewContext(source, { window: localWindow, URL });
   assert.equal(localWindow.AgriSmartApi.endpoint('/api/chat'), '/api/chat');
   const productionWindow = {
-    location: { hostname: 'baliramsahani9977-afk.github.io' },
-    AGRI_SMART_API_BASE_URL: 'https://agrismart-api.onrender.com/'
+    location: { hostname: 'baliramsahani9977-afk.github.io' }
   };
   runInNewContext(source, { window: productionWindow, URL });
-  assert.equal(productionWindow.AgriSmartApi.endpoint('/api/chat'), 'https://agrismart-api.onrender.com/api/chat');
-  const unconfiguredWindow = { location: { hostname: 'baliramsahani9977-afk.github.io' } };
-  runInNewContext(source, { window: unconfiguredWindow, URL });
-  assert.throws(() => unconfiguredWindow.AgriSmartApi.endpoint('/api/chat'), { code: 'backend_url_missing' });
+  assert.equal(productionWindow.AgriSmartApi.endpoint('/api/chat'), 'https://agrismart-6yxs.onrender.com/api/chat');
+  assert.equal(productionWindow.AGRI_SMART_API_BASE_URL, 'https://agrismart-6yxs.onrender.com');
+
+  const overriddenWindow = {
+    location: { hostname: 'baliramsahani9977-afk.github.io' },
+    AGRI_SMART_API_BASE_URL: 'https://custom-backend.onrender.com/'
+  };
+  runInNewContext(source, { window: overriddenWindow, URL });
+  assert.equal(overriddenWindow.AgriSmartApi.endpoint('/api/chat'), 'https://custom-backend.onrender.com/api/chat');
 });

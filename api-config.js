@@ -1,7 +1,7 @@
-// Public API base URL only. Leave empty for local development through server.mjs.
-// After deploying, set this to the exact HTTPS Render service URL, for example:
-// window.AGRI_SMART_API_BASE_URL = 'https://your-service.onrender.com';
-window.AGRI_SMART_API_BASE_URL = window.AGRI_SMART_API_BASE_URL || '';
+// Public API base URL only. Local development uses the same-origin Node server.
+const explicitlyConfiguredApiBaseUrl = String(window.AGRI_SMART_API_BASE_URL || '').trim();
+const productionApiBaseUrl = 'https://agrismart-6yxs.onrender.com';
+window.AGRI_SMART_API_BASE_URL = explicitlyConfiguredApiBaseUrl || productionApiBaseUrl;
 
 window.AgriSmartApi = Object.freeze({
   endpoint(path) {
@@ -9,10 +9,12 @@ window.AgriSmartApi = Object.freeze({
       throw new TypeError('Invalid Agri Smart API path.');
     }
 
+    const hostname = window.location.hostname;
+    const localPage = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+    if (localPage && !explicitlyConfiguredApiBaseUrl) return path;
+
     const base = String(window.AGRI_SMART_API_BASE_URL || '').trim().replace(/\/+$/, '');
     if (!base) {
-      const hostname = window.location.hostname;
-      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') return path;
       const error = new Error('Set the deployed backend URL in api-config.js to connect the chatbot.');
       error.code = 'backend_url_missing';
       throw error;
